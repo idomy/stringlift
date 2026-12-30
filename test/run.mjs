@@ -21,6 +21,14 @@ ok(!extracted.strings.some((s) => /flex|grid|className/.test(s)), "extract exclu
 ok(!extracted.strings.includes("system"), "extract excludes comparison operands");
 ok(extracted.strings.includes("{0} items selected"), "extract normalises template literals");
 
+// Only the unwrapped occurrence of the same words should be translated.
+const partialCode = fs.readFileSync(path.join(root, "examples", "fixtures", "partly-translated.tsx"), "utf8");
+const partial = extractFile("partly-translated.tsx", partialCode);
+ok(partial.length === 1 && partial[0].text === "Hello" && partial[0].kind === "jsxText" &&
+  partial[0].start === partialCode.indexOf("<p>Hello</p>") + 3, "extract keeps only the bare Hello");
+const nearby = extractFile("nearby.tsx", '<><Translate>Other text</Translate><p title="New title">New text</p></>');
+ok(nearby.map((r) => r.text).join("|") === "Other text|New title|New text", "similar tags and sibling attributes remain eligible");
+
 // apply
 execFileSync("node", [cli, "apply", demo, "--glossary", glossary, "--out", out], { encoding: "utf8" });
 const translated = fs.readFileSync(path.join(out, "src", "App.tsx"), "utf8");

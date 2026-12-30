@@ -66,6 +66,12 @@ export function extractFile(rel, code, opts = {}) {
     return recs; // unparseable file: skip, never guess
   }
   traverse(ast, {
+    JSXElement(p) {
+      // Call arguments such as t("...") already fall outside renderContext.
+      // Trans owns its whole subtree, including nested markup and expressions.
+      const name = p.node.openingElement.name;
+      if (name.type === "JSXIdentifier" && name.name === "Trans") p.skip();
+    },
     JSXText(p) {
       const raw = p.node.value;
       if (!isUi(raw)) return;
